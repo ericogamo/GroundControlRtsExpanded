@@ -331,7 +331,7 @@ internal static class MdsBridgeAdapter
             AccessTools.Property(typeof(GcreNetworkSync), "RemoteCheatIgnoreFactionLockHqName");
 
         public int QueryFactionTechTier(FactionAffinity faction)
-            => QueryFactionTechTier(activeDeliveryHq ?? ResolveHq(faction));
+            => QueryFactionTechTier(RtsBridgeHost.CurrentScopedHq ?? activeDeliveryHq ?? ResolveHq(faction));
 
         internal int QueryFactionTechTier(FactionHQ? hq)
         {
@@ -344,7 +344,7 @@ internal static class MdsBridgeAdapter
         }
 
         public bool TrySpendFactionCredits(FactionAffinity faction, float amount, string reason)
-            => TrySpendFactionCredits(activeDeliveryHq ?? ResolveHq(faction), amount, reason);
+            => TrySpendFactionCredits(RtsBridgeHost.CurrentScopedHq ?? activeDeliveryHq ?? ResolveHq(faction), amount, reason);
 
         internal bool TrySpendFactionCredits(FactionHQ? hq, float amount, string reason)
         {
@@ -368,7 +368,7 @@ internal static class MdsBridgeAdapter
         }
 
         public bool IsPackageAllowedForFaction(ContractorPackage package, FactionAffinity faction)
-            => IsPackageAllowedForFaction(package, activeDeliveryHq ?? ResolveHqExact(faction), faction);
+            => IsPackageAllowedForFaction(package, RtsBridgeHost.CurrentScopedHq ?? activeDeliveryHq ?? ResolveHqExact(faction), faction);
 
         internal bool IsPackageAllowedForFaction(ContractorPackage package, FactionHQ? hq, FactionAffinity fallbackFaction = FactionAffinity.Any)
         {
@@ -472,7 +472,7 @@ internal static class MdsBridgeAdapter
         }
 
         public bool CanConsumeCap(FactionAffinity faction, string capCategory, int weight, out string blockReason)
-            => CanConsumeCap(activeDeliveryHq ?? ResolveHq(faction), capCategory, weight, out blockReason);
+            => CanConsumeCap(RtsBridgeHost.CurrentScopedHq ?? activeDeliveryHq ?? ResolveHq(faction), capCategory, weight, out blockReason);
 
         internal bool CanConsumeCap(FactionHQ? hq, string capCategory, int weight, out string blockReason)
         {
@@ -608,7 +608,7 @@ internal static class MdsBridgeAdapter
         }
 
         public bool TryConsumeCap(FactionAffinity faction, string capCategory, int weight)
-            => TryConsumeCap(activeDeliveryHq ?? ResolveHq(faction), capCategory, weight);
+            => TryConsumeCap(RtsBridgeHost.CurrentScopedHq ?? activeDeliveryHq ?? ResolveHq(faction), capCategory, weight);
 
         internal bool TryConsumeCap(FactionHQ? hq, string capCategory, int weight)
         {
@@ -668,9 +668,11 @@ internal static class MdsBridgeAdapter
                 return;
             }
 
-            FactionHQ? hq = destroyedSiteHqConsumer?.Invoke(faction)
+            FactionHQ? hq = RtsBridgeHost.CurrentScopedHq
+                ?? destroyedSiteHqConsumer?.Invoke(faction)
                 ?? activeDeliveryHq
-                ?? ResolveHqExact(faction);
+                ?? ResolveHqExact(faction)
+                ?? ResolveHq(faction);
             ReleaseCap(hq, capCategory, weight);
         }
 
@@ -1805,6 +1807,7 @@ internal static class MdsBridgeAdapter
                     || GroundControlReflection.EcoIsBuilder(u)
                     || GroundControlReflection.RepairHasAssignedTarget(u)
                     || AiOperationalManeuverService.Instance.IsRetreatingOrOnQrf(u)
+                    || PioneerRoadService.Instance.IsUnitAssignedToRoad(u)
                     || IsBuilderAssignedToAnyOrder(u))
                 {
                     continue;
@@ -1951,7 +1954,7 @@ internal static class MdsBridgeAdapter
 
         public int GetAvailableAbmInterceptors(FactionAffinity faction)
         {
-            FactionHQ? hq = activeDeliveryHq ?? ResolveHq(faction);
+            FactionHQ? hq = RtsBridgeHost.CurrentScopedHq ?? activeDeliveryHq ?? ResolveHq(faction);
             if (hq != null && MdsBridgeBootstrap.ExternalAbmStockpileQuery != null)
             {
                 return MdsBridgeBootstrap.ExternalAbmStockpileQuery(hq);
@@ -1968,7 +1971,7 @@ internal static class MdsBridgeAdapter
 
         public bool TryReserveAbmInterceptor(FactionAffinity faction, string missileId)
         {
-            FactionHQ? hq = activeDeliveryHq ?? ResolveHq(faction);
+            FactionHQ? hq = RtsBridgeHost.CurrentScopedHq ?? activeDeliveryHq ?? ResolveHq(faction);
             if (hq != null && MdsBridgeBootstrap.ExternalAbmStockpileReserve != null)
             {
                 return MdsBridgeBootstrap.ExternalAbmStockpileReserve(hq, missileId);
@@ -1986,7 +1989,7 @@ internal static class MdsBridgeAdapter
 
         internal void RefundAbmInterceptor(FactionAffinity faction, string missileId)
         {
-            FactionHQ? hq = activeDeliveryHq ?? ResolveHq(faction);
+            FactionHQ? hq = RtsBridgeHost.CurrentScopedHq ?? activeDeliveryHq ?? ResolveHq(faction);
             if (hq != null && MdsBridgeBootstrap.ExternalAbmStockpileQuery != null)
             {
                 AbmDefenseService.Instance.RefundInterceptor(hq);

@@ -1632,6 +1632,24 @@ internal sealed class PioneerRoadService : IAddonTick, IAddonGui, IAddonResetSes
         return Mathf.Sqrt((dx * dx) + (dz * dz));
     }
 
+    internal bool IsUnitAssignedToRoad(Unit? unit)
+    {
+        if (unit == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < activeProjects.Count; i++)
+        {
+            if (activeProjects[i].AssignedBuilders.Contains(unit))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void DispatchNearestEngineers(RoadConstructionProject project, GlobalPosition target)
     {
         PruneInvalidBuilders(project);
@@ -1649,6 +1667,11 @@ internal sealed class PioneerRoadService : IAddonTick, IAddonGui, IAddonResetSes
                 || !ReferenceEquals(u.NetworkHQ, project.Hq)
                 || !(u is GroundVehicle)
                 || !GroundControlReflection.IsRepairUnit(u)
+                || GroundControlReflection.EcoIsBuilder(u)
+                || GroundControlReflection.RepairHasAssignedTarget(u)
+                || MdsBridgeBootstrap.IsUnitBuildingMdsSite?.Invoke(u) == true
+                || AiOperationalManeuverService.Instance.IsRetreatingOrOnQrf(u)
+                || IsUnitAssignedToRoad(u)
                 || project.AssignedBuilders.Contains(u))
             {
                 continue;

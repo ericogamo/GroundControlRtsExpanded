@@ -170,7 +170,9 @@ internal sealed class AiBattlefieldIntelService : IAddonTick, IAddonResetSession
                     continue;
                 }
 
-                bool isBuilding = unit is Building;
+                bool isMdsStaticSite = unit is not GroundVehicle
+                    && MdsBridgeBootstrap.IsMdsSelectableUnit?.Invoke(unit) == true;
+                bool isBuilding = unit is Building || isMdsStaticSite;
                 if (!isBuilding && levelNow - info.lastSpottedTime > VehicleContactExpireSeconds)
                 {
                     continue;
@@ -340,7 +342,7 @@ internal sealed class AiBattlefieldIntelService : IAddonTick, IAddonResetSession
             return true;
         }
 
-        if (unit is Building)
+        if (unit is Building || (unit is Container && MdsBridgeBootstrap.IsMdsSelectableUnit?.Invoke(unit) == true))
         {
             bool isMds = MdsBridgeBootstrap.IsMdsSelectableUnit?.Invoke(unit) == true;
             bool hasAaWeapon = unit.weaponStations != null

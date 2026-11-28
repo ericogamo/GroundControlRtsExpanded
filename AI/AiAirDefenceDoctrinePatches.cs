@@ -1823,7 +1823,8 @@ internal static class EconomyIsBuilderMdsPatch
             && unit != null
             && !unit.disabled
             && AddonConfig.ModEnabled.Value
-            && MdsBridgeBootstrap.IsUnitBuildingMdsSite?.Invoke(unit) == true)
+            && (MdsBridgeBootstrap.IsUnitBuildingMdsSite?.Invoke(unit) == true
+                || PioneerRoadService.Instance.IsUnitAssignedToRoad(unit)))
         {
             __result = true;
         }

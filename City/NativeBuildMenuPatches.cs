@@ -129,7 +129,7 @@ internal static class EconomyCatalogUiInjectionPatch
                 def.jsonKey.StartsWith("mds_build_", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static bool IsRawMdsEntry(BuildingDefinition def)
+    internal static bool IsRawMdsEntry(BuildingDefinition def)
     {
         if (MdsBridgeBootstrap.IsRawMdsEncyclopediaDefinition != null)
         {
@@ -176,6 +176,15 @@ internal static class EconomyRefreshCatalogInjectCustomPatch
 
         RtsBuildingCatalog.EnsureLookupEntries();
         MdsBridgeBootstrap.EnsureMdsBuildCatalogLookupAction?.Invoke();
+
+        for (int i = list.Count - 1; i >= 0; i--)
+        {
+            BuildingDefinition b = list[i];
+            if (b != null && EconomyCatalogUiInjectionPatch.IsRawMdsEntry(b))
+            {
+                list.RemoveAt(i);
+            }
+        }
 
         var existingKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < list.Count; i++)
@@ -226,6 +235,12 @@ internal static class StructureBuildGateHelpers
 
             reason = string.Empty;
             return false;
+        }
+
+        if (EconomyCatalogUiInjectionPatch.IsRawMdsEntry(definition))
+        {
+            reason = "Use the RTS BUILD entry for MDS structures.";
+            return true;
         }
 
         if (MdsBridgeBootstrap.IsMdsBuildDefinition?.Invoke(definition) == true)
@@ -1830,6 +1845,76 @@ internal static class EconomyIsSupplyTruckMdsPatch
         }
 
         return true;
+    }
+}
+
+[HarmonyPatch]
+internal static class EnemyIsSupplyVehicleMdsPatch
+{
+    private static bool Prepare() => GroundControlReflection.IsSupplyVehicleMethod != null;
+    private static MethodBase TargetMethod() => GroundControlReflection.IsSupplyVehicleMethod!;
+
+    private static bool Prefix(VehicleDefinition? definition, ref bool __result)
+    {
+        if (AddonConfig.ModEnabled.Value && MdsBridgeBootstrap.IsMdsMobileVehicleDefinition?.Invoke(definition) == true)
+        {
+            __result = false;
+            return false;
+        }
+
+        return true;
+    }
+}
+
+[HarmonyPatch]
+internal static class EnemyIsRearmVehicleMdsPatch
+{
+    private static bool Prepare() => GroundControlReflection.EnemyIsRearmVehicleMethod != null;
+    private static MethodBase TargetMethod() => GroundControlReflection.EnemyIsRearmVehicleMethod!;
+
+    private static bool Prefix(Unit? unit, ref bool __result)
+    {
+        if (AddonConfig.ModEnabled.Value &&
+            unit?.definition is VehicleDefinition vdef &&
+            MdsBridgeBootstrap.IsMdsMobileVehicleDefinition?.Invoke(vdef) == true)
+        {
+            __result = false;
+            return false;
+        }
+
+        return true;
+    }
+}
+
+[HarmonyPatch]
+internal static class CommanderRadarServiceFocusMdsPatch
+{
+    private static bool Prepare() =>
+        GroundControlReflection.RadarUpdateFocusedStatusMethod != null &&
+        GroundControlReflection.RadarOfflineUnitsField != null;
+
+    private static MethodBase TargetMethod() => GroundControlReflection.RadarUpdateFocusedStatusMethod!;
+
+    private static void Postfix(object __instance, Unit? unit)
+    {
+        if (!AddonConfig.ModEnabled.Value || __instance == null || unit == null)
+        {
+            return;
+        }
+
+        // MDS FCU sites toggle radar emission automatically (2-FCU blinking / ARAD EMCON), and pure AI
+        // radars toggle under AiRadarEmconService; never keep them flagged as player-offline on focus.
+        bool isMdsUnit = MdsBridgeBootstrap.IsMdsSelectableUnit?.Invoke(unit) == true;
+        bool isPureAiUnit = unit.NetworkHQ != null && !GroundControlReflection.HasHumanPlayers(unit.NetworkHQ);
+        if (!isMdsUnit && !isPureAiUnit)
+        {
+            return;
+        }
+
+        if (GroundControlReflection.RadarOfflineUnitsField?.GetValue(__instance) is HashSet<Unit> offlineSet)
+        {
+            offlineSet.Remove(unit);
+        }
     }
 }
 

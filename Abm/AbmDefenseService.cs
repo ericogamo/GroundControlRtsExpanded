@@ -49,6 +49,9 @@ internal sealed class AbmDefenseService : IAddonTick, IAddonGui, IAddonResetSess
         internal FactionHQ DefenderHq { get; set; } = null!;
         internal float SpawnedAt { get; set; }
         internal float NextTrackingUpdateAt { get; set; }
+        internal GlobalPosition PrevIntPos { get; set; }
+        internal GlobalPosition PrevThreatPos { get; set; }
+        internal bool HasPrevPos { get; set; }
     }
 
     private const int WindowId = 148121;
@@ -941,7 +944,25 @@ internal sealed class AbmDefenseService : IAddonTick, IAddonGui, IAddonResetSess
                 }
             }
 
-            float dist = FastMath.Distance(intPos, threatPos);
+            float dist;
+            if (tr.HasPrevPos)
+            {
+                Vector3 rel0 = tr.PrevIntPos - tr.PrevThreatPos;
+                Vector3 rel1 = intPos - threatPos;
+                Vector3 d = rel1 - rel0;
+                float dSq = d.sqrMagnitude;
+                float t = dSq > 0.0001f ? Mathf.Clamp01(-Vector3.Dot(rel0, d) / dSq) : 0f;
+                dist = (rel0 + (d * t)).magnitude;
+            }
+            else
+            {
+                dist = FastMath.Distance(intPos, threatPos);
+            }
+
+            tr.PrevIntPos = intPos;
+            tr.PrevThreatPos = threatPos;
+            tr.HasPrevPos = true;
+
             if (dist > InterceptRadiusMeters)
             {
                 continue;
@@ -1081,17 +1102,7 @@ internal sealed class AbmDefenseService : IAddonTick, IAddonGui, IAddonResetSess
             }
         }
 
-        int trackedAttacks = 0;
-        if (threat.persistentID.IsValid
-            && defenderHq.trackingDatabase != null
-            && defenderHq.trackingDatabase.TryGetValue(threat.persistentID, out TrackingInfo? info)
-            && info != null
-            && info.missileAttacks > 0)
-        {
-            trackedAttacks = info.missileAttacks;
-        }
-
-        return Math.Max(ownCount, trackedAttacks);
+        return ownCount;
     }
 
     private int CountActiveInterceptorsForFaction(FactionHQ defenderHq)

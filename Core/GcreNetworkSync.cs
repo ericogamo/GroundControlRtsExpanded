@@ -71,6 +71,8 @@ internal sealed class GcreNetworkSync : IAddonTick, IAddonResetSession
     private readonly List<uint> pendingEmconRemoveScratch = new();
 
     private string[]? pendingHelloArgs;
+    private bool hostAckedHi;
+    private float nextHiRetryAt;
     private float nextHelloAt;
     private float nextSyncAt;
     private float nextFullSyncAt;
@@ -234,6 +236,8 @@ internal sealed class GcreNetworkSync : IAddonTick, IAddonResetSession
         pieceStartedAt.Clear();
         lastAbmDigestByGuest.Clear();
         pendingHelloArgs = null;
+        hostAckedHi = false;
+        nextHiRetryAt = 0f;
         pendingClientEmcon.Clear();
         cityDirty = true;
         nextHelloAt = 0f;
@@ -281,6 +285,8 @@ internal sealed class GcreNetworkSync : IAddonTick, IAddonResetSession
         {
             boundClient = null;
             HostHasGcre = false;
+            hostAckedHi = false;
+            nextHiRetryAt = 0f;
         }
     }
 
@@ -362,6 +368,12 @@ internal sealed class GcreNetworkSync : IAddonTick, IAddonResetSession
             string[] queued = pendingHelloArgs;
             pendingHelloArgs = null;
             HandleHelloOnClient(queued);
+        }
+
+        if (HostHasGcre && !hostAckedHi && IsGameplaySceneReady() && Time.unscaledTime >= nextHiRetryAt)
+        {
+            nextHiRetryAt = Time.unscaledTime + 1.5f;
+            SendToHost(Join("hi", WireProtocolVersion));
         }
 
         if (HostHasGcre && pendingClientEmcon.Count > 0)
@@ -1014,6 +1026,7 @@ internal sealed class GcreNetworkSync : IAddonTick, IAddonResetSession
                 AddonLog.Info($"[Net] Guest {sender} verified GCRE sync ({WireProtocolVersion}). Sending initial state.");
             }
 
+            SendToPlayer(sender, Join("hi_ack", WireProtocolVersion));
             ReplayInitialWorldState(sender);
             return;
         }
@@ -1127,6 +1140,16 @@ internal sealed class GcreNetworkSync : IAddonTick, IAddonResetSession
         if (verb == "hello")
         {
             HandleHelloOnClient(args);
+            return;
+        }
+
+        if (verb == "hi_ack")
+        {
+            string ackProto = args.Length > 1 ? args[1] : string.Empty;
+            if (string.Equals(ackProto, WireProtocolVersion, StringComparison.Ordinal))
+            {
+                hostAckedHi = true;
+            }
             return;
         }
 
@@ -1356,9 +1379,21 @@ internal sealed class GcreNetworkSync : IAddonTick, IAddonResetSession
 
         bool firstHandshake = !HostHasGcre;
         HostHasGcre = string.Equals(hostProto, WireProtocolVersion, StringComparison.Ordinal);
-        if (HostHasGcre && firstHandshake)
+        if (!HostHasGcre)
         {
-            AddonLog.Info($"[Net] Connected to GCRE host ({hostProto}). Sending 'hi'.");
+            hostAckedHi = false;
+            nextHiRetryAt = 0f;
+            return;
+        }
+
+        if (firstHandshake || !hostAckedHi)
+        {
+            if (firstHandshake)
+            {
+                hostAckedHi = false;
+                AddonLog.Info($"[Net] Connected to GCRE host ({hostProto}). Sending 'hi'.");
+            }
+            nextHiRetryAt = Time.unscaledTime + 1.5f;
             SendToHost(Join("hi", WireProtocolVersion));
         }
     }

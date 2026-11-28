@@ -329,9 +329,20 @@ internal static class DetectorManagerBudgetPatches
                 priDeferredAdded++;
             }
 
-            while (visIdx < ScratchVisual.Count)
+            int visDeferredAdded = 0;
+            while (visIdx < ScratchVisual.Count && visDeferredAdded < visualDeferredCap)
             {
+                if (Deferred.Count >= maxDeferred && Deferred.Count > 0)
+                {
+                    DetectionRequest oldest = Deferred[0];
+                    if (oldest.Detector is Radar || oldest.target is Aircraft || oldest.target is Missile)
+                    {
+                        break;
+                    }
+                }
+
                 EnqueueDeferredRotating(ScratchVisual[visIdx++], maxDeferred);
+                visDeferredAdded++;
             }
 
             while (priIdx < ScratchPriority.Count)

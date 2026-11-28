@@ -438,6 +438,9 @@ internal sealed class AiCoastalOutpostService : IAddonResetSession
                     Unit candidate = idleBuilderScratch[j];
                     if (candidate == null
                         || candidate.disabled
+                        || PioneerRoadService.Instance.IsUnitAssignedToRoad(candidate)
+                        || MdsBridgeBootstrap.IsUnitBuildingMdsSite?.Invoke(candidate) == true
+                        || AiOperationalManeuverService.Instance.IsRetreatingOrOnQrf(candidate)
                         || (failedLiftBuildersUntil.TryGetValue(candidate, out float liftRetryAt) && now < liftRetryAt))
                     {
                         continue;

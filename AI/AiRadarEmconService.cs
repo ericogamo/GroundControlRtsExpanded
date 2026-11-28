@@ -766,7 +766,7 @@ internal sealed class AiRadarEmconService : IAddonTick, IAddonResetSession
                 continue;
             }
 
-            if (!(u is Aircraft) && !(u is Missile))
+            if (u is not Aircraft)
             {
                 continue;
             }

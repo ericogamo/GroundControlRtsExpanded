@@ -552,6 +552,8 @@ internal static class GroundControlReflection
     internal static readonly MethodInfo? MoveCycleSelectionStanceMethod = AccessTools.Method(MoveServiceType, "CycleSelectionStance", Type.EmptyTypes);
     internal static readonly MethodInfo? RadarIsRadarGuidedLauncherMethod = AccessTools.Method(CommanderRadarServiceType, "IsRadarGuidedLauncher", new[] { typeof(Unit) });
     internal static readonly MethodInfo? RadarGetLauncherLinkShortfallMethod = AccessTools.Method(CommanderRadarServiceType, "GetLauncherLinkShortfall", new[] { typeof(Unit) });
+    internal static readonly MethodInfo? RadarUpdateFocusedStatusMethod = AccessTools.Method(CommanderRadarServiceType, "UpdateFocusedRadarStatus", new[] { typeof(Unit) });
+    internal static readonly FieldInfo? RadarOfflineUnitsField = AccessTools.Field(CommanderRadarServiceType, "offlineRadarUnits");
     internal static readonly PropertyInfo? MobileEmplacementInstanceProp = AccessTools.Property(MobileEmplacementServiceType, "Instance");
     internal static readonly MethodInfo? MobileEmplacementIsMoveableTrailerMethod = AccessTools.Method(MobileEmplacementServiceType, "IsMoveableTrailer", new[] { typeof(Unit) });
     internal static readonly MethodInfo? MobileEmplacementIsTowingHaulerMethod = AccessTools.Method(MobileEmplacementServiceType, "IsTowingHauler", new[] { typeof(Unit) });
@@ -3240,7 +3242,7 @@ internal static class GroundControlReflection
 
         string[] keys = EcoVehicleDepotKeysField?.GetValue(null) as string[] ?? new[] { "VehicleDepot1" };
         BuildingDefinition? depot = EcoFindBuildingMethod?.Invoke(null, new object?[] { Encyclopedia.i, keys }) as BuildingDefinition;
-        BuildingDefinition? bunker = ResolveCategoryDefinitionMethod?.Invoke(null, new object?[] { BuildingType.AMMO, true }) as BuildingDefinition;
+        BuildingDefinition? bunker = ResolveCategoryDefinitionMethod?.Invoke(ecoInstance, new object?[] { BuildingType.AMMO, true }) as BuildingDefinition;
         EcoPlaceBaseDepotsMethod.Invoke(ecoInstance, new object?[] { hq, airbase, depot, bunker, depotsWanted });
     }
 

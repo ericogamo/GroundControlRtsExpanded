@@ -601,7 +601,7 @@ internal sealed class DynamicCapAndTechService : IAddonTick, IAddonResetSession
 
     internal bool IsFullTotal(FactionHQ hq, bool tellPlayer)
     {
-        if (SingleplayerCheatService.IsIgnoreCapsActiveFor(hq))
+        if (!IsActive || SingleplayerCheatService.IsIgnoreCapsActiveFor(hq))
         {
             return false;
         }
@@ -634,7 +634,7 @@ internal sealed class DynamicCapAndTechService : IAddonTick, IAddonResetSession
 
     internal bool IsGroundFull(FactionHQ hq, bool tellPlayer = false)
     {
-        if (SingleplayerCheatService.IsIgnoreCapsActiveFor(hq))
+        if (!IsActive || SingleplayerCheatService.IsIgnoreCapsActiveFor(hq))
         {
             return false;
         }
@@ -664,7 +664,7 @@ internal sealed class DynamicCapAndTechService : IAddonTick, IAddonResetSession
 
     internal bool IsAirFull(FactionHQ hq, bool tellPlayer = false)
     {
-        if (SingleplayerCheatService.IsIgnoreCapsActiveFor(hq))
+        if (!IsActive || SingleplayerCheatService.IsIgnoreCapsActiveFor(hq))
         {
             return false;
         }

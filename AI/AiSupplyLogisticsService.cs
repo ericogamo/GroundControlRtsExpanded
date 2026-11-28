@@ -654,16 +654,16 @@ internal sealed class AiSupplyLogisticsService : IAddonTick, IAddonResetSession
         for (int i = 0; i < truckScratch.Count; i++)
         {
             Unit truck = truckScratch[i];
+            bool alreadyRestocking = restockingTrucks.Contains(truck);
             if (truck == null
                 || truck.disabled
                 || reservedTrucksScratch.Contains(truck)
-                || (vanillaRearmRuns != null && vanillaRearmRuns.Contains(truck)))
+                || (!alreadyRestocking && vanillaRearmRuns != null && vanillaRearmRuns.Contains(truck)))
             {
                 continue;
             }
 
             float ammoFrac = GroundControlReflection.GetSupplyAmmoFraction(truck);
-            bool alreadyRestocking = restockingTrucks.Contains(truck);
             if (ammoFrac >= IdleTruckRestockStopThreshold || (!alreadyRestocking && ammoFrac >= IdleTruckRestockThreshold))
             {
                 if (restockingTrucks.Remove(truck))

@@ -1724,39 +1724,12 @@ internal static class ReleaseNavalWaveTacticalPatch
 
         bool timedOut = now - waitingSince > 300f;
         int readyCount = 0;
-        StaleShipsScratch.Clear();
-        try
+        foreach (Ship ship in rallying)
         {
-            foreach (Ship ship in rallying)
+            if (FastMath.InRange(((Unit)ship).GlobalPosition(), rallyLanePoint, 2500f))
             {
-                if (FastMath.InRange(((Unit)ship).GlobalPosition(), rallyLanePoint, 2500f))
-                {
-                    readyCount++;
-                }
-                else if (timedOut)
-                {
-                    StaleShipsScratch.Add(ship);
-                }
-                else if (AiTacticalDoctrineService.Instance.ShouldIssueNavalRetreat((Unit)ship, now))
-                {
-                    GroundControlReflection.TrySetAiDestination((Unit)ship, rallyLanePoint);
-                }
+                readyCount++;
             }
-
-            for (int i = 0; i < StaleShipsScratch.Count; i++)
-            {
-                rallying.Remove(StaleShipsScratch[i]);
-            }
-        }
-        finally
-        {
-            StaleShipsScratch.Clear();
-        }
-
-        if (rallying.Count == 0)
-        {
-            GroundControlReflection.SetStateFloat(state, GroundControlReflection.StateNavalWaitingSinceProp, 0f);
-            return false;
         }
 
         if (!TryPickNavalTargetSeaLane(hq, localHq, out GlobalPosition targetLanePoint))
@@ -1766,6 +1739,15 @@ internal static class ReleaseNavalWaveTacticalPatch
 
         if (readyCount < 3 && (!timedOut || readyCount < 2))
         {
+            foreach (Ship ship in rallying)
+            {
+                if (!FastMath.InRange(((Unit)ship).GlobalPosition(), rallyLanePoint, 2500f)
+                    && AiTacticalDoctrineService.Instance.ShouldIssueNavalRetreat((Unit)ship, now))
+                {
+                    GroundControlReflection.TrySetAiDestination((Unit)ship, rallyLanePoint);
+                }
+            }
+
             if (timedOut)
             {
                 GroundControlReflection.SetStateFloat(state, GroundControlReflection.StateNavalWaitingSinceProp, now);
@@ -1782,6 +1764,10 @@ internal static class ReleaseNavalWaveTacticalPatch
                 if (FastMath.InRange(((Unit)ship).GlobalPosition(), rallyLanePoint, 2500f))
                 {
                     GroundControlReflection.TrySetAiDestination((Unit)ship, targetLanePoint);
+                    StaleShipsScratch.Add(ship);
+                }
+                else if (timedOut)
+                {
                     StaleShipsScratch.Add(ship);
                 }
             }

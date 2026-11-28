@@ -160,7 +160,7 @@ internal static class TryBuildEnemyMinePatch
             && (GroundControlReflection.CountGoldMines(__instance, hq) >= 1
                 || AiEconomySettings.GetEffectiveAiGrossIncome(__instance, hq, AiEconomySettings.GetActiveProfile()) >= 250f))
         {
-            BuildingDefinition? defBuilding = GroundControlReflection.ResolveCategoryDefinitionMethod?.Invoke(null, new object?[] { BuildingType.DEF, true }) as BuildingDefinition;
+            BuildingDefinition? defBuilding = GroundControlReflection.ResolveCategoryDefinitionMethod?.Invoke(__instance, new object?[] { BuildingType.DEF, true }) as BuildingDefinition;
             if (defBuilding != null)
             {
                 float defCost = GroundControlReflection.GetStructureCost(defBuilding);
@@ -444,14 +444,24 @@ internal static class TryBuildEnemyEconomyPriorityPatch
 
         if (action == AiIncomePriorityKind.UpgradeIncome)
         {
-            __result = hq.factionFunds >= cost && GroundControlReflection.TryUpgradeEnemyIncome(__instance, hq, 1f);
-            return false;
+            if (hq.factionFunds >= cost && GroundControlReflection.TryUpgradeEnemyIncome(__instance, hq, 1f))
+            {
+                __result = true;
+                return false;
+            }
+
+            return true;
         }
 
         if (action == AiIncomePriorityKind.BuildMine)
         {
-            __result = hq.factionFunds >= cost && GroundControlReflection.TryBuildEnemyMine(__instance, hq);
-            return false;
+            if (hq.factionFunds >= cost && GroundControlReflection.TryBuildEnemyMine(__instance, hq))
+            {
+                __result = true;
+                return false;
+            }
+
+            return true;
         }
 
         return true;
@@ -572,7 +582,8 @@ internal static class GetEnemyBuildReservePatch
                 && GroundControlReflection.GetBestDepotLevel(hq) >= 2
                 && AiStrategicDirectorService.Instance.CanReserveCommandHqLevel2(eco, hq))
             {
-                __result = Mathf.Max(__result, 320f);
+                float hqL2Reserve = snap.BarracksCount >= 1 ? 368f : 480f;
+                __result = Mathf.Max(__result, hqL2Reserve);
             }
         }
 
